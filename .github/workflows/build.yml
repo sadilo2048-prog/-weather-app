@@ -1,39 +1,37 @@
 name: Build Weather APK
 
 on:
-  workflow_dispatch:
+workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
 
-      - name: Install system packages
-        run: |
-          sudo apt update
-          sudo apt install -y \
-            git zip unzip openjdk-17-jdk \
-            python3-pip python3-venv \
-            autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev \
-            libncursesw5-dev  \
-            cmake libffi-dev libssl-dev
+  - name: Install system packages
+    run: |
+      sudo apt update
+      sudo apt install -y \
+        git zip unzip openjdk-17-jdk \
+        python3-pip python3-venv \
+        autoconf libtool pkg-config \
+        zlib1g-dev libncurses-dev \
+        cmake libffi-dev libssl-dev
 
-      - name: Install Buildozer
-        run: |
-          pip3 install --user --break-system-packages buildozer cython==0.29.33
+  - name: Install Buildozer
+    run: |
+      pip3 install --user --break-system-packages buildozer cython==0.29.33
 
-      - name: Build APK
-        run: |
-          export PATH=$PATH:$HOME/.local/bin
-          buildozer android debug
+  - name: Build APK
+    run: |
+      export PATH=$PATH:$HOME/.local/bin
+      buildozer android debug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: weather-apk
-          path: bin/*.apk
-          
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: weather-apk
+      path: bin/*.apk
