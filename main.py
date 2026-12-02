@@ -746,7 +746,6 @@ class WeatherApp(App):
         except Exception as error:
 
             self.status.text = "GPS error: " + str(error)
-
     def on_gps_location(self, **kwargs):
 
         latitude = kwargs.get("lat")
@@ -755,10 +754,17 @@ class WeatherApp(App):
         if latitude is None or longitude is None:
             return
 
+        try:
+            gps.stop()
+        except Exception:
+            pass
+
         Clock.schedule_once(
             lambda dt: self.get_gps_weather(
                 latitude,
                 longitude
+            )
+        )
             )
         )
 
