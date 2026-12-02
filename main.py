@@ -3,6 +3,8 @@ import threading
 import urllib.request
 import urllib.parse
 import json
+import ssl
+import certifi
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -230,6 +232,10 @@ class WeatherApp(App):
 
     def get_data(self, city):
         try:
+            ssl_context = ssl.create_default_context(
+                cafile=certifi.where()
+            )
+
             city_encoded = urllib.parse.quote(city)
 
             url = (
@@ -242,7 +248,9 @@ class WeatherApp(App):
                 headers={"User-Agent": "WeatherApp"}
             )
 
-            with urllib.request.urlopen(req, timeout=15) as response:
+            with urllib.request.urlopen(
+                req, timeout=20, context=ssl_context
+            ) as response:
                 geo = json.loads(response.read().decode())
 
             if not geo.get("results"):
@@ -269,7 +277,9 @@ class WeatherApp(App):
                 headers={"User-Agent": "WeatherApp"}
             )
 
-            with urllib.request.urlopen(req2, timeout=15) as response:
+            with urllib.request.urlopen(
+                req2, timeout=20, context=ssl_context
+            ) as response:
                 data = json.loads(response.read().decode())
 
             current = data["current"]
@@ -287,7 +297,7 @@ class WeatherApp(App):
             )
 
         except Exception as e:
-            error = str(e)[:100]
+            error = str(e)[:150]
             Clock.schedule_once(
                 lambda dt: self.show_error(error)
             )
@@ -307,4 +317,3 @@ class WeatherApp(App):
 
 
 WeatherApp().run()
-          
