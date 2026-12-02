@@ -1,5 +1,5 @@
 [app]
-title = Weather App
+title = Weather sadi
 package.name = weatherapp
 package.domain = org.example
 source.dir = .
