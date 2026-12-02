@@ -46,14 +46,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install buildozer cython==0.29.33
-      - name: Build APK
+            - name: Build APK
         run: |
+          mkdir -p "$HOME/.buildozer/android/platform"
+          rm -rf "$HOME/.buildozer/android/platform/android-sdk"
+          ln -s "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
-          export ANDROID_HOME="$ANDROID_HOME"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          export AIDL="$ANDROID_HOME/build-tools/35.0.0/aidl"
-          mkdir -p "$HOME/.buildozer"
-          ln -sf "$AIDL" "$HOME/.buildozer/aidl"
           buildozer android debug
       - name: Upload APK
         uses: actions/upload-artifact@v4
