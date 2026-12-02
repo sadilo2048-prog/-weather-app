@@ -33,11 +33,10 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "/usr/local/lib/android/sdk/build-tools/35.0.0" >> $GITHUB_PATH
-
       - name: Verify AIDL
         run: |
           ls -l "$ANDROID_HOME/build-tools/35.0.0/aidl"
-          aidl --version
+          aidl --help
 
       - name: Install system packages
         run: |
