@@ -1,3 +1,4 @@
+
 name: Build Weather APK
 
 'on':
@@ -25,14 +26,23 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android tools
+      - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          yes | sdkmanager --licenses
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "/usr/local/lib/android/sdk/build-tools/35.0.0" >> $GITHUB_PATH
+
+      - name: Verify AIDL
+        run: |
+          ls -l "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          aidl --version
 
       - name: Install system packages
         run: |
           sudo apt update
-          sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
+          sudo apt install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
 
       - name: Install Buildozer
         run: |
@@ -47,3 +57,4 @@ jobs:
         with:
           name: weather-apk
           path: bin/*.apk
+          
