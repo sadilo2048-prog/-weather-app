@@ -270,7 +270,7 @@ class WeatherApp(App):
         self.wind_label = self.metric("WIND", "--", "km/h")
         self.pressure_label = self.metric("PRESSURE", "--", "hPa")
         for item in (self.humidity_label, self.wind_label, self.pressure_label):
-            grid.add_widget(item)
+            grid.add_widget(item[0])
         self.details_card.add_widget(grid)
 
     def metric(self, title, value, unit=""):
@@ -480,4 +480,55 @@ class WeatherApp(App):
                                            WHITE, True, halign="right"))
             row.add_widget(self.make_label(f"{chance}%", dp(10), CYAN,
                                            halign="right"))
-            self.daily_grid.add_
+            self.daily_grid.add_widget(row)
+
+    def start_gps(self, *args):
+        self.status.text = "●  GETTING YOUR LOCATION..."
+        try:
+            if ANDROID:
+                request_permissions(
+                    [Permission.ACCESS_FINE_LOCATION,
+                     Permission.ACCESS_COARSE_LOCATION],
+                    self._gps_permission_result
+                )
+            else:
+                self._start_gps_service()
+        except Exception as error:
+            self.status.text = "●  LOCATION ERROR: " + str(error)[:65]
+
+    def _gps_permission_result(self, permissions, grants):
+        if any(grants):
+            Clock.schedule_once(lambda dt: self._start_gps_service(), 0)
+        else:
+            Clock.schedule_once(
+                lambda dt: setattr(self.status, "text",
+                                   "●  LOCATION PERMISSION DENIED"), 0
+            )
+
+    def _start_gps_service(self):
+        try:
+            gps.configure(on_location=self._on_gps_location,
+                          on_status=self._on_gps_status)
+            gps.start(minTime=1000, minDistance=0)
+        except Exception as error:
+            self.status.text = "●  GPS ERROR: " + str(error)[:65]
+
+    def _on_gps_location(self, **kwargs):
+        try:
+            latitude = float(kwargs.get("lat"))
+            longitude = float(kwargs.get("lon"))
+            Clock.schedule_once(
+                lambda dt: self.fetch_gps_weather(latitude, longitude), 0
+            )
+        except (TypeError, ValueError):
+            Clock.schedule_once(
+                lambda dt: setattr(self.status, "text",
+                                   "●  INVALID GPS LOCATION"), 0
+            )
+
+    def _on_gps_status(self, stype, status):
+        pass
+
+
+if __name__ == "__main__":
+    WeatherApp().run()
