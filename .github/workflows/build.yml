@@ -45,13 +45,16 @@ jobs:
 
       - name: Install Buildozer
         run: |
-          pip install buildozer cython==0.29.33
+          pip install   
       - name: Build APK
         run: |
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          export ANDROID_HOME="$ANDROID_HOME"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
           export AIDL="$ANDROID_HOME/build-tools/35.0.0/aidl"
+          mkdir -p "$HOME/.buildozer"
+          ln -sf "$AIDL" "$HOME/.buildozer/aidl"
           buildozer android debug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
