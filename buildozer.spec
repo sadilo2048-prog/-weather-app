@@ -15,7 +15,7 @@ requirements = python3,kivy,certifi
 orientation = portrait
 fullscreen = 0
 
-android.permissions = INTERNET, ACCESS_NETWORK_STATE
+android.permissions = INTERNET, ACCESS_NETWORK_STATE, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION
 
 android.api = 35
 android.minapi = 21
