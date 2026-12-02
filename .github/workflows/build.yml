@@ -32,27 +32,34 @@ jobs:
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           yes | sdkmanager --licenses
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          echo "/usr/local/lib/android/sdk/build-tools/35.0.0" >> $GITHUB_PATH
+
       - name: Verify AIDL
         run: |
           ls -l "$ANDROID_HOME/build-tools/35.0.0/aidl"
-          aidl --help
+          "$ANDROID_HOME/build-tools/35.0.0/aidl" --help
 
       - name: Install system packages
         run: |
           sudo apt update
           sudo apt install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
+
       - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip
           python -m pip install buildozer cython==0.29.33
-            - name: Build APK
+
+      - name: Prepare Buildozer SDK
         run: |
           mkdir -p "$HOME/.buildozer/android/platform"
-          rm -rf "$HOME/.buildozer/android/platform/android-sdk"
-          ln -s "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
+          ln -sfn "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$HOME/.buildozer/android/platform/android-sdk/build-tools"
+          ls -l "$HOME/.buildozer/android/platform/android-sdk/build-tools/35.0.0/aidl"
+
+      - name: Build APK
+        run: |
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           buildozer android debug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
