@@ -1,6 +1,6 @@
 
 import threading
-
+from plyer import gps
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
