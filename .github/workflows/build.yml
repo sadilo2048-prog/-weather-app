@@ -23,7 +23,7 @@ jobs:
           python-version: '3.11'
 
       - name: Setup Android SDK
-        uses: uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v4
 
       - name: Install Android tools
         run: |
