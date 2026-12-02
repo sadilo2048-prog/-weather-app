@@ -1,10 +1,9 @@
-
 import threading
-from plyer import gps
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
-from kivy.metrics import dp, sp
+from kivy.metrics import dp
 from kivy.graphics import Color, RoundedRectangle
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -17,67 +16,73 @@ from weather_api import WeatherAPI
 from animations import WeatherAnimation
 from charts import WeatherChart
 
+from plyer import gps
 
-Window.clearcolor = (0.035, 0.055, 0.11, 1)
+
+try:
+    from android.permissions import request_permissions, Permission
+    ANDROID = True
+except ImportError:
+    ANDROID = False
+
+
+Window.clearcolor = (0.035, 0.055, 0.10, 1)
 
 
 def weather_text(code):
     descriptions = {
-        0: "Clear Sky",
-        1: "Mostly Clear",
-        2: "Partly Cloudy",
-        3: "Cloudy",
+        0: "Clear sky",
+        1: "Mainly clear",
+        2: "Partly cloudy",
+        3: "Overcast",
         45: "Fog",
-        48: "Fog",
-        51: "Light Drizzle",
+        48: "Depositing rime fog",
+        51: "Light drizzle",
         53: "Drizzle",
-        55: "Heavy Drizzle",
-        61: "Light Rain",
+        55: "Heavy drizzle",
+        61: "Light rain",
         63: "Rain",
-        65: "Heavy Rain",
-        71: "Light Snow",
+        65: "Heavy rain",
+        71: "Light snow",
         73: "Snow",
-        75: "Heavy Snow",
-        80: "Rain Showers",
-        81: "Rain Showers",
-        82: "Heavy Showers",
+        75: "Heavy snow",
+        80: "Rain showers",
+        81: "Heavy showers",
+        82: "Violent showers",
         95: "Thunderstorm",
-        96: "Thunderstorm",
-        99: "Heavy Thunderstorm"
+        96: "Thunderstorm with hail",
+        99: "Heavy thunderstorm"
     }
-
-    return descriptions.get(code, "Unknown")
+    return descriptions.get(code, "Unknown weather")
 
 
 def safe_value(data, key, index=None, default="--"):
     try:
         value = data[key]
-
         if index is not None:
             value = value[index]
-
-        return default if value is None else value
-
+        if value is None:
+            return default
+        return value
     except (KeyError, IndexError, TypeError):
         return default
 
 
 class Card(BoxLayout):
 
-    def __init__(
-        self,
-        color=(0.09, 0.14, 0.25, 1),
-        **kwargs
-    ):
+    def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        with self.canvas.before:
-            Color(*color)
+        self.orientation = "vertical"
+        self.padding = dp(14)
+        self.spacing = dp(8)
 
+        with self.canvas.before:
+            Color(0.075, 0.11, 0.18, 1)
             self.bg = RoundedRectangle(
                 pos=self.pos,
                 size=self.size,
-                radius=[dp(22)]
+                radius=[dp(18)]
             )
 
         self.bind(
@@ -95,30 +100,33 @@ class WeatherApp(App):
     def build(self):
 
         self.api = WeatherAPI()
-        self.last_city = "Tehran"
-        self.last_data = None
+        self.current_data = None
         self.loading = False
 
-        self.root_layout = BoxLayout(
+        self.title = "Weather Pro"
+
+        root = BoxLayout(
             orientation="vertical",
             padding=dp(12),
-            spacing=dp(10)
+            spacing=dp(12)
         )
 
         scroll = ScrollView(
-            do_scroll_x=False
+            do_scroll_x=False,
+            bar_width=dp(4)
         )
 
         self.content = BoxLayout(
             orientation="vertical",
-            spacing=dp(13),
-            size_hint_y=None,
-            padding=[0, dp(5), 0, dp(15)]
+            spacing=dp(12),
+            size_hint_y=None
         )
-
         self.content.bind(
             minimum_height=self.content.setter("height")
         )
+
+        scroll.add_widget(self.content)
+        root.add_widget(scroll)
 
         self.create_header()
         self.create_search()
@@ -130,389 +138,308 @@ class WeatherApp(App):
         self.create_daily()
         self.create_status()
 
-        scroll.add_widget(self.content)
-        self.root_layout.add_widget(scroll)
+        self.content.add_widget(self.header)
+        self.content.add_widget(self.search_card)
+        self.content.add_widget(self.weather_card)
+        self.content.add_widget(self.details_card)
+        self.content.add_widget(self.extra_card)
+        self.content.add_widget(self.hourly_card)
+        self.content.add_widget(self.chart_card)
+        self.content.add_widget(self.daily_card)
+        self.content.add_widget(self.status_card)
 
         Clock.schedule_once(
             lambda dt: self.load_weather("Tehran"),
             1
         )
 
-        return self.root_layout
+        return root
 
     def make_label(
         self,
-        text,
-        size=16,
+        text="",
+        size=dp(15),
         color=(1, 1, 1, 1),
-        bold=False,
-        height=None
+        bold=False
     ):
-
         return Label(
             text=str(text),
-            font_size=sp(size),
+            font_size=size,
             color=color,
             bold=bold,
             halign="center",
-            valign="middle",
-            size_hint_y=None if height else 1,
-            height=dp(height) if height else None
+            valign="middle"
         )
 
     def create_header(self):
 
-        header = BoxLayout(
+        self.header = BoxLayout(
             size_hint_y=None,
-            height=dp(55),
-            spacing=dp(5)
+            height=dp(55)
         )
 
-        self.title = Label(
-            text="WEATHER PRO",
-            font_size=sp(26),
-            bold=True,
-            color=(0.45, 0.75, 1, 1)
+        title = self.make_label(
+            "WEATHER PRO",
+            dp(23),
+            (0.35, 0.78, 1, 1),
+            True
         )
 
-        header.add_widget(self.title)
-        self.content.add_widget(header)
+        self.header.add_widget(title)
 
     def create_search(self):
 
-        search = BoxLayout(
-            spacing=dp(8),
+        self.search_card = Card(
             size_hint_y=None,
-            height=dp(50)
+            height=dp(125)
+        )
+
+        row = BoxLayout(
+            size_hint_y=None,
+            height=dp(45),
+            spacing=dp(6)
         )
 
         self.city_input = TextInput(
-            text="Tehran",
-            hint_text="Enter city...",
+            hint_text="Enter city name",
             multiline=False,
-            font_size=sp(17),
-            padding=dp(12),
-            background_color=(0.12, 0.17, 0.27, 1),
+            size_hint_x=0.65,
+            background_color=(0.12, 0.17, 0.25, 1),
             foreground_color=(1, 1, 1, 1),
+            hint_text_color=(0.65, 0.7, 0.8, 1),
             cursor_color=(1, 1, 1, 1)
         )
 
-        self.search_button = Button(
-            text="SEARCH",
-            size_hint_x=0.32,
+        search_btn = Button(
+            text="Search",
+            size_hint_x=0.35,
             background_normal="",
-            background_color=(0.12, 0.42, 0.78, 1)
+            background_color=(0.12, 0.43, 0.72, 1)
         )
+        search_btn.bind(on_press=self.search)
 
-        self.search_button.bind(
-            on_press=self.search
+        row.add_widget(self.city_input)
+        row.add_widget(search_btn)
+
+        gps_btn = Button(
+            text="Use My Location (GPS)",
+            size_hint_y=None,
+            height=dp(42),
+            background_normal="",
+            background_color=(0.12, 0.52, 0.42, 1)
         )
+        gps_btn.bind(on_press=self.start_gps)
 
-        search.add_widget(self.city_input)
-        search.add_widget(self.search_button)
-
-        self.content.add_widget(search)
+        self.search_card.add_widget(row)
+        self.search_card.add_widget(gps_btn)
 
     def create_weather_card(self):
 
         self.weather_card = Card(
-            orientation="vertical",
-            padding=dp(12),
-            spacing=dp(3),
             size_hint_y=None,
-            height=dp(340),
-            color=(0.10, 0.19, 0.34, 1)
+            height=dp(235)
         )
 
         self.city_label = self.make_label(
             "Tehran",
-            23,
-            bold=True,
-            height=35
+            dp(22),
+            (1, 1, 1, 1),
+            True
         )
 
         self.animation = WeatherAnimation(
             size_hint_y=None,
-            height=dp(145)
+            height=dp(85)
         )
 
-        self.temp_label = self.make_label(
-            "--°C",
-            55,
-            bold=True,
-            height=75
+        self.temperature_label = self.make_label(
+            "--°",
+            dp(48),
+            (1, 1, 1, 1),
+            True
         )
 
         self.description_label = self.make_label(
             "Loading weather...",
-            19,
-            color=(0.72, 0.83, 1, 1),
-            height=35
+            dp(17),
+            (0.7, 0.82, 0.95, 1)
         )
 
         self.feels_label = self.make_label(
-            "Feels like: --°C",
-            14,
-            color=(0.75, 0.80, 0.90, 1),
-            height=30
+            "Feels like: --°",
+            dp(14)
         )
 
-        for widget in (
-            self.city_label,
-            self.animation,
-            self.temp_label,
-            self.description_label,
-            self.feels_label
-        ):
-            self.weather_card.add_widget(widget)
-
-        self.content.add_widget(self.weather_card)
+        self.weather_card.add_widget(self.city_label)
+        self.weather_card.add_widget(self.animation)
+        self.weather_card.add_widget(self.temperature_label)
+        self.weather_card.add_widget(self.description_label)
+        self.weather_card.add_widget(self.feels_label)
 
     def create_details(self):
 
-        self.details = GridLayout(
-            cols=2,
-            spacing=dp(10),
+        self.details_card = Card(
             size_hint_y=None,
-            height=dp(190)
+            height=dp(125)
         )
 
-        self.detail_labels = {}
+        title = self.make_label(
+            "CURRENT CONDITIONS",
+            dp(16),
+            (0.35, 0.78, 1, 1),
+            True
+        )
 
-        items = [
-            ("humidity", "Humidity", "-- %"),
-            ("wind", "Wind Speed", "-- km/h"),
-            ("pressure", "Pressure", "-- hPa"),
-            ("rain", "Precipitation", "-- mm")
-        ]
+        grid = GridLayout(
+            cols=3,
+            spacing=dp(5)
+        )
 
-        for key, title, value in items:
+        self.humidity_label = self.make_label("Humidity\n--")
+        self.wind_label = self.make_label("Wind\n--")
+        self.pressure_label = self.make_label("Pressure\n--")
 
-            card = Card(
-                orientation="vertical",
-                padding=dp(8),
-                spacing=dp(5)
-            )
+        grid.add_widget(self.humidity_label)
+        grid.add_widget(self.wind_label)
+        grid.add_widget(self.pressure_label)
 
-            label = self.make_label(
-                title,
-                14,
-                color=(0.70, 0.78, 0.92, 1)
-            )
-
-            value_label = self.make_label(
-                value,
-                23,
-                bold=True
-            )
-
-            card.add_widget(label)
-            card.add_widget(value_label)
-
-            self.detail_labels[key] = (
-                label,
-                value_label
-            )
-
-            self.details.add_widget(card)
-
-        self.content.add_widget(self.details)
+        self.details_card.add_widget(title)
+        self.details_card.add_widget(grid)
 
     def create_extra(self):
 
         self.extra_card = Card(
-            orientation="vertical",
-            padding=dp(10),
-            spacing=dp(6),
             size_hint_y=None,
-            height=dp(205)
+            height=dp(130)
         )
 
-        self.extra_title = self.make_label(
-            "AIR & SUN INFORMATION",
-            17,
-            bold=True,
-            height=32
+        title = self.make_label(
+            "AIR QUALITY & SUN",
+            dp(16),
+            (0.35, 0.78, 1, 1),
+            True
         )
 
-        self.extra_grid = GridLayout(
-            cols=2,
-            spacing=dp(5)
-        )
+        self.aqi_label = self.make_label("AQI: --")
+        self.pm_label = self.make_label("PM2.5: --")
+        self.uv_label = self.make_label("UV Index: --")
+        self.sun_label = self.make_label("Sunrise: --   Sunset: --")
 
-        self.extra_labels = {}
-
-        items = [
-            ("aqi", "Air Quality"),
-            ("pm25", "PM2.5"),
-            ("uv", "UV Index"),
-            ("sunrise", "Sunrise"),
-            ("sunset", "Sunset"),
-            ("wind_direction", "Wind Direction")
-        ]
-
-        for key, title in items:
-
-            cell = BoxLayout(
-                orientation="vertical",
-                spacing=dp(2)
-            )
-
-            name = self.make_label(
-                title,
-                12,
-                color=(0.70, 0.78, 0.92, 1)
-            )
-
-            value = self.make_label(
-                "--",
-                16,
-                bold=True
-            )
-
-            cell.add_widget(name)
-            cell.add_widget(value)
-
-            self.extra_grid.add_widget(cell)
-
-            self.extra_labels[key] = (
-                name,
-                value
-            )
-
-        self.extra_card.add_widget(self.extra_title)
-        self.extra_card.add_widget(self.extra_grid)
-
-        self.content.add_widget(self.extra_card)
+        self.extra_card.add_widget(title)
+        self.extra_card.add_widget(self.aqi_label)
+        self.extra_card.add_widget(self.pm_label)
+        self.extra_card.add_widget(self.uv_label)
+        self.extra_card.add_widget(self.sun_label)
 
     def create_hourly(self):
 
         self.hourly_card = Card(
-            orientation="vertical",
-            padding=dp(12),
-            spacing=dp(8),
             size_hint_y=None,
-            height=dp(620)
+            height=dp(210)
         )
 
-        self.hourly_title = self.make_label(
+        title = self.make_label(
             "48-HOUR FORECAST",
-            18,
-            bold=True,
-            height=35
+            dp(16),
+            (0.35, 0.78, 1, 1),
+            True
         )
 
         self.hourly_grid = GridLayout(
             cols=4,
-            spacing=dp(5),
-            size_hint_y=None,
-            row_default_height=dp(45),
-            row_force_default=True
+            spacing=dp(8),
+            size_hint_y=None
         )
-
         self.hourly_grid.bind(
             minimum_height=self.hourly_grid.setter("height")
         )
 
-        self.hourly_card.add_widget(self.hourly_title)
-        self.hourly_card.add_widget(self.hourly_grid)
+        self.hourly_card.add_widget(title)
 
-        self.content.add_widget(self.hourly_card)
+        inner_scroll = ScrollView(
+            do_scroll_x=False,
+            do_scroll_y=True
+        )
+        inner_scroll.add_widget(self.hourly_grid)
+
+        self.hourly_card.add_widget(inner_scroll)
 
     def create_chart(self):
 
         self.chart_card = Card(
-            orientation="vertical",
-            padding=dp(12),
-            spacing=dp(8),
             size_hint_y=None,
-            height=dp(260)
+            height=dp(220)
         )
 
-        self.chart_title = self.make_label(
+        title = self.make_label(
             "TEMPERATURE CHART",
-            18,
-            bold=True,
-            height=35
+            dp(16),
+            (0.35, 0.78, 1, 1),
+            True
         )
 
         self.chart = WeatherChart(
             size_hint_y=None,
-            height=dp(190)
+            height=dp(165)
         )
 
-        self.chart_card.add_widget(self.chart_title)
+        self.chart_card.add_widget(title)
         self.chart_card.add_widget(self.chart)
-
-        self.content.add_widget(self.chart_card)
 
     def create_daily(self):
 
         self.daily_card = Card(
-            orientation="vertical",
-            padding=dp(12),
-            spacing=dp(8),
             size_hint_y=None,
-            height=dp(690)
+            height=dp(440)
         )
 
-        self.daily_title = self.make_label(
+        title = self.make_label(
             "14-DAY FORECAST",
-            18,
-            bold=True,
-            height=35
+            dp(16),
+            (0.35, 0.78, 1, 1),
+            True
         )
 
         self.daily_grid = GridLayout(
             cols=1,
-            spacing=dp(4),
-            size_hint_y=None,
-            row_default_height=dp(42),
-            row_force_default=True
+            spacing=dp(5),
+            size_hint_y=None
         )
 
         self.daily_grid.bind(
             minimum_height=self.daily_grid.setter("height")
         )
 
-        self.daily_card.add_widget(self.daily_title)
-        self.daily_card.add_widget(self.daily_grid)
+        self.daily_card.add_widget(title)
 
-        self.content.add_widget(self.daily_card)
+        inner_scroll = ScrollView(
+            do_scroll_x=False
+        )
+        inner_scroll.add_widget(self.daily_grid)
+
+        self.daily_card.add_widget(inner_scroll)
 
     def create_status(self):
 
+        self.status_card = Card(
+            size_hint_y=None,
+            height=dp(55)
+        )
+
         self.status = self.make_label(
             "Ready",
-            13,
-            color=(0.65, 0.75, 0.90, 1),
-            height=35
+            dp(13),
+            (0.65, 0.8, 0.9, 1)
         )
 
-        refresh = Button(
-            text="REFRESH",
-            size_hint_y=None,
-            height=dp(48),
-            background_normal="",
-            background_color=(0.12, 0.36, 0.65, 1)
-        )
-
-        refresh.bind(
-            on_press=self.search
-        )
-
-        self.content.add_widget(self.status)
-        self.content.add_widget(refresh)
+        self.status_card.add_widget(self.status)
 
     def search(self, instance):
 
         city = self.city_input.text.strip()
 
-        if not city:
-            self.status.text = "Enter a city name"
-            return
-
-        self.load_weather(city)
+        if city:
+            self.load_weather(city)
 
     def load_weather(self, city):
 
@@ -520,9 +447,7 @@ class WeatherApp(App):
             return
 
         self.loading = True
-        self.last_city = city
-
-        self.status.text = "Connecting to weather service..."
+        self.status.text = "Loading weather..."
 
         threading.Thread(
             target=self.get_data,
@@ -541,211 +466,203 @@ class WeatherApp(App):
 
         except Exception as error:
 
-            message = str(error)[:120]
+            message = str(error)
 
             Clock.schedule_once(
                 lambda dt: self.on_error(message)
             )
 
-    def on_success(self, data):
+    def fetch_gps_weather(self, latitude, longitude):
+
+        try:
+            data = self.api.get_weather_by_coordinates(
+                latitude,
+                longitude
+            )
+
+            Clock.schedule_once(
+                lambda dt: self.on_success(data)
+            )
+
+        except Exception as error:
+
+            message = str(error)
+
+            Clock.schedule_once(
+                lambda dt: self.on_error(message)
+            )
+
+    def on_success(self, data, *args):
 
         self.loading = False
-        self.last_data = data
+        self.current_data = data
 
         self.display_weather(data)
 
-    def on_error(self, message):
+        self.status.text = "Weather updated successfully"
+
+    def on_error(self, message, *args):
 
         self.loading = False
-
         self.status.text = "Error: " + message
 
     def display_weather(self, data):
 
         current = data["current"]
 
-        city = data["city"]
-        country = data["country"]
+        self.city_label.text = (
+            data.get("city", "Unknown") +
+            ", " +
+            data.get("country", "")
+        )
 
-        temp = current["temperature_2m"]
-        feels = current["apparent_temperature"]
-        humidity = current["relative_humidity_2m"]
-        wind = current["wind_speed_10m"]
-        pressure = current["surface_pressure"]
-        rain = current["precipitation"]
-        code = current["weather_code"]
-        is_day = current["is_day"]
+        temperature = current.get("temperature_2m", "--")
 
-        self.city_label.text = city + ", " + country
-        self.temp_label.text = f"{temp}°C"
+        self.temperature_label.text = f"{temperature}°"
+
+        code = current.get("weather_code", 0)
 
         self.description_label.text = weather_text(code)
 
-        self.feels_label.text = f"Feels like: {feels}°C"
+        feels = current.get("apparent_temperature", "--")
 
-        self.detail_labels["humidity"][1].text = f"{humidity}%"
-        self.detail_labels["wind"][1].text = f"{wind} km/h"
-        self.detail_labels["pressure"][1].text = f"{pressure} hPa"
-        self.detail_labels["rain"][1].text = f"{rain} mm"
+        self.feels_label.text = f"Feels like: {feels}°"
+
+        is_day = current.get("is_day", 1)
 
         self.animation.set_weather(code, bool(is_day))
 
-        self.update_extra(data)
-        self.update_hourly(data["hourly"])
-        self.update_chart(data["hourly"])
-        self.update_daily(data["daily"])
+        self.humidity_label.text = (
+            "Humidity\n" +
+            str(current.get("relative_humidity_2m", "--")) +
+            "%"
+        )
 
-        self.status.text = "Weather updated successfully"
+        self.wind_label.text = (
+            "Wind\n" +
+            str(current.get("wind_speed_10m", "--")) +
+            " km/h"
+        )
+
+        self.pressure_label.text = (
+            "Pressure\n" +
+            str(current.get("surface_pressure", "--")) +
+            " hPa"
+        )
+
+        self.update_extra(data)
+        self.update_hourly(data)
+        self.update_chart(data)
+        self.update_daily(data)
 
     def update_extra(self, data):
 
         air = data.get("air", {})
-        daily = data.get("daily", {})
-        current = data.get("current", {})
 
-        aqi = safe_value(air, "european_aqi")
-        pm25 = safe_value(air, "pm2_5")
-        uv = safe_value(daily, "uv_index_max", 0)
+        aqi = air.get("european_aqi", "--")
+        pm = air.get("pm2_5", "--")
 
-        sunrise = safe_value(daily, "sunrise", 0)
-        sunset = safe_value(daily, "sunset", 0)
+        self.aqi_label.text = f"European AQI: {aqi}"
+        self.pm_label.text = f"PM2.5: {pm} µg/m³"
 
-        direction = safe_value(
-            current,
-            "wind_direction_10m"
+        uv = safe_value(
+            data["daily"],
+            "uv_index_max",
+            0
         )
 
-        if isinstance(sunrise, str) and "T" in sunrise:
-            sunrise = sunrise.split("T")[1]
+        self.uv_label.text = f"UV Index: {uv}"
 
-        if isinstance(sunset, str) and "T" in sunset:
-            sunset = sunset.split("T")[1]
+        sunrise = safe_value(
+            data["daily"],
+            "sunrise",
+            0
+        )
 
-        aqi_text = str(aqi)
+        sunset = safe_value(
+            data["daily"],
+            "sunset",
+            0
+        )
 
-        try:
-            aqi_number = float(aqi)
+        if isinstance(sunrise, str):
+            sunrise = sunrise[-5:]
 
-            if aqi_number <= 20:
-                aqi_text = "Good"
-            elif aqi_number <= 40:
-                aqi_text = "Fair"
-            elif aqi_number <= 60:
-                aqi_text = "Moderate"
-            elif aqi_number <= 80:
-                aqi_text = "Poor"
-            elif aqi_number <= 100:
-                aqi_text = "Very Poor"
-            else:
-                aqi_text = "Extremely Poor"
+        if isinstance(sunset, str):
+            sunset = sunset[-5:]
 
-        except (ValueError, TypeError):
-            aqi_text = "--"
+        self.sun_label.text = (
+            f"Sunrise: {sunrise}   Sunset: {sunset}"
+        )
 
-        values = {
-            "aqi": aqi_text,
-            "pm25": f"{pm25} µg/m³" if pm25 != "--" else "--",
-            "uv": uv,
-            "sunrise": sunrise,
-            "sunset": sunset,
-            "wind_direction": f"{direction}°"
-        }
-
-        for key, value in values.items():
-            self.extra_labels[key][1].text = str(value)
-
-    def update_hourly(self, hourly):
+    def update_hourly(self, data):
 
         self.hourly_grid.clear_widgets()
 
+        hourly = data["hourly"]
+
         times = hourly.get("time", [])
-        temperatures = hourly.get("temperature_2m", [])
-        probabilities = hourly.get(
-            "precipitation_probability", []
-        )
+        temps = hourly.get("temperature_2m", [])
+        rain = hourly.get("precipitation_probability", [])
 
-        count = min(
-            48,
-            len(times),
-            len(temperatures)
-        )
+        for i in range(min(48, len(times))):
 
-        for i in range(count):
+            time_text = times[i][-5:]
 
-            cell = BoxLayout(
-                orientation="vertical",
-                spacing=dp(1)
+            temp = temps[i] if i < len(temps) else "--"
+            chance = rain[i] if i < len(rain) else "--"
+
+            item = Card(
+                size_hint_y=None,
+                height=dp(95),
+                padding=dp(5)
             )
 
-            cell.add_widget(
-                self.make_label(
-                    times[i][-5:],
-                    12
-                )
+            item.add_widget(
+                self.make_label(time_text, dp(12))
             )
 
-            cell.add_widget(
-                self.make_label(
-                    f"{temperatures[i]}°",
-                    16,
-                    bold=True
-                )
+            item.add_widget(
+                self.make_label(f"{temp}°", dp(17), (0.4, 0.8, 1, 1), True)
             )
 
-            chance = safe_value(
-                {"p": probabilities},
-                "p",
-                i
+            item.add_widget(
+                self.make_label(f"Rain {chance}%", dp(11))
             )
 
-            cell.add_widget(
-                self.make_label(
-                    f"{chance}%",
-                    11,
-                    color=(0.55, 0.75, 1, 1)
-                )
-            )
+            self.hourly_grid.add_widget(item)
 
-            self.hourly_grid.add_widget(cell)
+    def update_chart(self, data):
 
-        rows = (count + 3) // 4
-
-        self.hourly_card.height = dp(
-            55 + rows * 45
-        )
-
-    def update_chart(self, hourly):
-
-        temperatures = hourly.get(
-            "temperature_2m", []
+        temperatures = data["hourly"].get(
+            "temperature_2m",
+            []
         )
 
         values = temperatures[:48]
 
-        if values:
-            self.chart.set_data(values)
+        self.chart.set_data(values)
 
-    def update_daily(self, daily):
+    def update_daily(self, data):
 
         self.daily_grid.clear_widgets()
+
+        daily = data["daily"]
 
         dates = daily.get("time", [])
         maximum = daily.get("temperature_2m_max", [])
         minimum = daily.get("temperature_2m_min", [])
-        rain = daily.get(
-            "precipitation_probability_max", []
-        )
         codes = daily.get("weather_code", [])
+        rain = daily.get("precipitation_probability_max", [])
 
-        count = min(
-            14,
-            len(dates),
-            len(maximum),
-            len(minimum),
-            len(codes)
-        )
+        for i in range(min(14, len(dates))):
 
-        for i in range(count):
+            date = dates[i]
+
+            high = maximum[i] if i < len(maximum) else "--"
+            low = minimum[i] if i < len(minimum) else "--"
+            code = codes[i] if i < len(codes) else 0
+            chance = rain[i] if i < len(rain) else "--"
 
             row = BoxLayout(
                 size_hint_y=None,
@@ -754,47 +671,122 @@ class WeatherApp(App):
             )
 
             row.add_widget(
-                self.make_label(
-                    dates[i][5:],
-                    12
-                )
+                self.make_label(date, dp(12))
             )
 
             row.add_widget(
-                self.make_label(
-                    weather_text(codes[i]),
-                    12
-                )
+                self.make_label(weather_text(code), dp(11))
             )
 
             row.add_widget(
-                self.make_label(
-                    f"{minimum[i]}° / {maximum[i]}°",
-                    13,
-                    bold=True
-                )
-            )
-
-            chance = safe_value(
-                {"p": rain},
-                "p",
-                i
+                self.make_label(f"{high}° / {low}°", dp(12))
             )
 
             row.add_widget(
-                self.make_label(
-                    f"{chance}%",
-                    11,
-                    color=(0.55, 0.75, 1, 1)
-                )
+                self.make_label(f"Rain {chance}%", dp(11))
             )
 
             self.daily_grid.add_widget(row)
 
-        self.daily_card.height = dp(
-            55 + count * 46
+    # GPS FUNCTIONS
+
+    def start_gps(self, instance=None):
+
+        self.status.text = "Requesting GPS permission..."
+
+        if ANDROID:
+
+            request_permissions(
+                [
+                    Permission.ACCESS_FINE_LOCATION,
+                    Permission.ACCESS_COARSE_LOCATION
+                ],
+                self.gps_permission_result
+            )
+
+        else:
+            self.activate_gps()
+
+    def gps_permission_result(self, permissions, grants):
+
+        if all(grants):
+            Clock.schedule_once(
+                lambda dt: self.activate_gps()
+            )
+        else:
+            Clock.schedule_once(
+                lambda dt: self.show_gps_error()
+            )
+
+    def show_gps_error(self):
+
+        self.status.text = "GPS permission denied"
+
+    def activate_gps(self):
+
+        try:
+
+            gps.configure(
+                on_location=self.on_gps_location,
+                on_status=self.on_gps_status
+            )
+
+            gps.start(
+                minTime=1000,
+                minDistance=10
+            )
+
+            self.status.text = "Searching for your location..."
+
+        except NotImplementedError:
+
+            self.status.text = "GPS is not available"
+
+        except Exception as error:
+
+            self.status.text = "GPS error: " + str(error)
+
+    def on_gps_location(self, **kwargs):
+
+        latitude = kwargs.get("lat")
+        longitude = kwargs.get("lon")
+
+        if latitude is None or longitude is None:
+            return
+
+        Clock.schedule_once(
+            lambda dt: self.get_gps_weather(
+                latitude,
+                longitude
+            )
         )
 
+    def on_gps_status(self, stype, status):
 
-WeatherApp().run()
-        
+        pass
+
+    def get_gps_weather(self, latitude, longitude):
+
+        if self.loading:
+            return
+
+        self.loading = True
+        self.status.text = "Getting local weather..."
+
+        threading.Thread(
+            target=self.fetch_gps_weather,
+            args=(latitude, longitude),
+            daemon=True
+        ).start()
+
+    def on_stop(self):
+
+        try:
+            gps.stop()
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    WeatherApp().run()
+            
