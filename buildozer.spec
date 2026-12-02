@@ -10,7 +10,7 @@ source.include_exts = py,kv,png,jpg,jpeg,ttf,otf,json
 
 version = 1.0.1
 
-requirements = python3,kivy,certifi
+requirements = python3,kivy,certifi,plyer
 
 orientation = portrait
 fullscreen = 0
