@@ -1,18 +1,27 @@
+
 [app]
-title = Weather sadi
-package.name = weatherapp
-package.domain = org.example
+
+title = Weather Pro
+package.name = weatherpro
+package.domain = org.weatherpro
+
 source.dir = .
-source.include_exts = py
-version = 1.0
-requirements = python3,kivy
+source.include_exts = py,kv,png,jpg,jpeg,ttf,otf,json
+
+version = 1.0.1
+
+requirements = python3,kivy,certifi
+
 orientation = portrait
 fullscreen = 0
+
 android.permissions = INTERNET, ACCESS_NETWORK_STATE
+
 android.api = 35
 android.minapi = 21
 android.archs = arm64-v8a
 
 [buildozer]
+
 log_level = 2
 warn_on_root = 1
