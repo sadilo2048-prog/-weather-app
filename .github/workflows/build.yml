@@ -48,13 +48,16 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install buildozer cython==0.29.33
 
+      
       - name: Prepare Buildozer SDK
         run: |
           mkdir -p "$HOME/.buildozer/android/platform"
           ln -sfn "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$HOME/.buildozer/android/platform/android-sdk/build-tools"
-          ls -l "$HOME/.buildozer/android/platform/android-sdk/build-tools/35.0.0/aidl"
-
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$(command -v sdkmanager)" "$ANDROID_HOME/tools/bin/sdkmanager"
+          ls -l "$ANDROID_HOME/tools/bin/sdkmanager"
+          ls -l "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          
       - name: Build APK
         run: |
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
