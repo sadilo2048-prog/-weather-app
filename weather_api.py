@@ -133,6 +133,7 @@ class WeatherAPI:
             "hourly": data["hourly"],
             "daily": data["daily"],
             "air": {}
+            def get_weather_by_coordinates(self, latitude, longitude):
         }
         }
         
