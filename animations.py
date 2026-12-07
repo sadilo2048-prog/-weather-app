@@ -88,30 +88,49 @@ class WeatherAnimation(Widget):
             # Keep the celestial body visible at night even when clouds or
             # precipitation are present; condition and time of day are separate.
             if self.is_day and self.weather in ("sunny", "partly"):
+                pulse = 0.92 + math.sin(self.elapsed * 1.15) * 0.06
+                halo = radius * 2.45 * pulse
+                Color(1.0, 0.70, 0.28, 0.07)
+                Ellipse(pos=(cx - halo, cy - halo), size=(halo * 2, halo * 2))
+                Color(1.0, 0.76, 0.38, 0.13)
+                Ellipse(pos=(cx - radius * 1.48, cy - radius * 1.48),
+                        size=(radius * 2.96, radius * 2.96))
                 for i in range(12):
-                    angle = self.elapsed * 0.18 + i * math.pi / 6
-                    x1 = cx + math.cos(angle) * radius * 1.25
-                    y1 = cy + math.sin(angle) * radius * 1.25
-                    x2 = cx + math.cos(angle) * radius * 1.62
-                    y2 = cy + math.sin(angle) * radius * 1.62
-                    Color(1, 0.75, 0.25, 0.65)
-                    Line(points=[x1, y1, x2, y2], width=2)
-                Color(1, 0.72, 0.15, 1)
+                    angle = self.elapsed * 0.12 + i * math.pi / 6
+                    x1 = cx + math.cos(angle) * radius * 1.32
+                    y1 = cy + math.sin(angle) * radius * 1.32
+                    x2 = cx + math.cos(angle) * radius * 1.68
+                    y2 = cy + math.sin(angle) * radius * 1.68
+                    Color(1.0, 0.82, 0.48, 0.72)
+                    Line(points=[x1, y1, x2, y2], width=1.8)
+                Color(1.0, 0.78, 0.36, 1)
                 Ellipse(pos=(cx - radius, cy - radius),
                         size=(radius * 2, radius * 2))
+                Color(1.0, 0.91, 0.67, 0.8)
+                Ellipse(pos=(cx - radius * 0.48, cy + radius * 0.12),
+                        size=(radius * 0.52, radius * 0.34))
 
             elif not self.is_day:
                 moon_size = min(w, h) * 0.22
-                Color(0.95, 0.94, 0.75, 1)
+                Color(0.62, 0.78, 1.0, 0.10)
+                Ellipse(pos=(x + w * 0.36, y + h * 0.28),
+                        size=(moon_size * 1.7, moon_size * 1.7))
+                Color(0.94, 0.94, 0.82, 1)
                 Ellipse(pos=(x + w * 0.40, y + h * 0.35),
                         size=(moon_size, moon_size))
-                Color(0.07, 0.10, 0.17, 1)
-                Ellipse(pos=(x + w * 0.45, y + h * 0.39),
+                Color(0.045, 0.075, 0.14, 1)
+                Ellipse(pos=(x + w * 0.455, y + h * 0.395),
                         size=(moon_size * 0.91, moon_size * 0.91))
+                Color(0.82, 0.88, 1.0, 0.78)
+                for sx, sy, sr in ((0.18, 0.78, 2.0), (0.76, 0.82, 1.6),
+                                   (0.83, 0.30, 2.1), (0.24, 0.24, 1.4)):
+                    twinkle = 0.55 + 0.35 * math.sin(self.elapsed * 1.8 + sx * 9)
+                    Color(0.82, 0.88, 1.0, twinkle)
+                    Ellipse(pos=(x + w * sx, y + h * sy), size=(sr, sr))
 
             if self.weather in ("cloudy", "partly", "rain", "storm", "fog", "snow"):
-                shift = math.sin(self.elapsed * 0.25) * w * 0.018
-                Color(0.65, 0.73, 0.84, 0.95)
+                shift = math.sin(self.elapsed * 0.20) * w * 0.022
+                Color(0.70, 0.81, 0.94, 0.94)
                 Ellipse(pos=(x + w * 0.27 + shift, y + h * 0.40),
                         size=(w * 0.35, h * 0.20))
                 Ellipse(pos=(x + w * 0.40 + shift, y + h * 0.48),
