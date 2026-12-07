@@ -76,10 +76,12 @@ def weather_symbol(code, is_day=True):
 
 class PremiumCard(BoxLayout):
     def __init__(self, fill=PANEL, radius=dp(24), accent=None, **kwargs):
+        custom_padding = kwargs.pop("padding", [dp(17), dp(15), dp(17), dp(15)])
+        custom_spacing = kwargs.pop("spacing", dp(9))
         super().__init__(**kwargs)
         self.orientation = "vertical"
-        self.padding = [dp(17), dp(15), dp(17), dp(15)]
-        self.spacing = dp(9)
+        self.padding = custom_padding
+        self.spacing = custom_spacing
         self._fill = fill
         self._radius = radius
         with self.canvas.before:
