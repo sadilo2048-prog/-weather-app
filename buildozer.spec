@@ -20,6 +20,7 @@ android.api = 35
 android.minapi = 21
 android.archs = arm64-v8a
 android.build_tools_version = 35.0.0
+p4a.branch = 699e62353398b08aaa18eb6695b6cc49c4628f69
 android.skip_update = True
 
 [buildozer]
