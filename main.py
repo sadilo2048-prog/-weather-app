@@ -30,15 +30,15 @@ Window.clearcolor = (0.025, 0.039, 0.075, 1)
 
 
 # Premium palette
-BG = (0.025, 0.039, 0.075, 1)
-PANEL = (0.055, 0.078, 0.135, 1)
-PANEL_LIGHT = (0.075, 0.105, 0.175, 1)
-BLUE = (0.25, 0.68, 1.0, 1)
-CYAN = (0.30, 0.88, 0.94, 1)
-WHITE = (0.94, 0.97, 1.0, 1)
-MUTED = (0.58, 0.67, 0.80, 1)
-GOLD = (1.0, 0.76, 0.36, 1)
-GREEN = (0.22, 0.78, 0.61, 1)
+BG = (0.012, 0.022, 0.052, 1)
+PANEL = (0.045, 0.071, 0.125, 1)
+PANEL_LIGHT = (0.075, 0.112, 0.180, 1)
+BLUE = (0.29, 0.66, 0.98, 1)
+CYAN = (0.42, 0.82, 0.96, 1)
+WHITE = (0.95, 0.97, 1.0, 1)
+MUTED = (0.57, 0.66, 0.79, 1)
+GOLD = (1.0, 0.79, 0.43, 1)
+GREEN = (0.28, 0.82, 0.67, 1)
 
 
 def weather_text(code):
@@ -57,17 +57,17 @@ def weather_text(code):
 
 def weather_symbol(code, is_day=True):
     if code == 0:
-        return "☀" if is_day else "☾"
+        return "☼" if is_day else "◔"
     if code in (1, 2):
-        return "🌤" if is_day else "☁"
+        return "◒" if is_day else "☁"
     if code in (3, 45, 48):
         return "☁"
     if code in (51, 53, 55, 61, 63, 65, 80, 81, 82):
-        return "🌧"
+        return "≋"
     if code in (71, 73, 75):
-        return "❄"
+        return "✳"
     if code >= 95:
-        return "⛈"
+        return "ϟ"
     return "☀"
 
 
@@ -183,7 +183,7 @@ class WeatherApp(App):
         brand = BoxLayout(orientation="vertical", spacing=0)
         brand.add_widget(self.make_label("[b]WEATHER[/b] [color=#55B8FF]PRO[/color]",
                                          dp(22), WHITE))
-        brand.add_widget(self.make_label("YOUR WORLD, AT A GLANCE",
+        brand.add_widget(self.make_label("LIVE CONDITIONS  •  PRECISION FORECASTS",
                                          dp(9), MUTED))
         self.header.add_widget(brand)
         self.header.add_widget(Widget())
@@ -218,9 +218,9 @@ class WeatherApp(App):
 
     def create_hero(self):
         self.weather_card = PremiumCard(
-            size_hint_y=None, height=dp(315), fill=(0.065, 0.105, 0.19, 1),
+            size_hint_y=None, height=dp(330), fill=(0.045, 0.082, 0.155, 1),
             radius=dp(28), padding=[dp(20), dp(16)], spacing=dp(2),
-            accent=(0.20, 0.48, 0.75, 0.35)
+            accent=(1.0, 0.79, 0.43, 0.24)
         )
         self.city_label = self.make_label("Your location", dp(18), WHITE, True,
                                           halign="center")
@@ -251,7 +251,7 @@ class WeatherApp(App):
     def create_hourly(self):
         self.hourly_card = PremiumCard(size_hint_y=None, height=dp(185))
         self.hourly_card.add_widget(
-            self.section_title("HOURLY FORECAST", "Next 48 hours")
+            self.section_title("THE NEXT HOURS", "A clear view of the next 48 hours")
         )
         self.hourly_grid = BoxLayout(orientation="horizontal",
                                      size_hint_x=None, spacing=dp(9))
@@ -263,7 +263,7 @@ class WeatherApp(App):
 
     def create_details(self):
         self.details_card = PremiumCard(size_hint_y=None, height=dp(164))
-        self.details_card.add_widget(self.section_title("TODAY'S CONDITIONS"))
+        self.details_card.add_widget(self.section_title("ATMOSPHERIC DETAILS", "Live readings for your location"))
         grid = GridLayout(cols=3, spacing=dp(8), size_hint_y=None,
                           height=dp(85))
         self.humidity_label = self.metric("HUMIDITY", "--", "%")
@@ -299,7 +299,7 @@ class WeatherApp(App):
     def create_chart(self):
         self.chart_card = PremiumCard(size_hint_y=None, height=dp(230))
         self.chart_card.add_widget(
-            self.section_title("TEMPERATURE TREND", "Next 48 hours")
+            self.section_title("TEMPERATURE CURVE", "The next 48 hours at a glance")
         )
         self.chart = WeatherChart(size_hint_y=None, height=dp(165))
         self.chart_card.add_widget(self.chart)
@@ -307,7 +307,7 @@ class WeatherApp(App):
     def create_daily(self):
         self.daily_card = PremiumCard(size_hint_y=None, height=dp(465))
         self.daily_card.add_widget(
-            self.section_title("14-DAY OUTLOOK", "Plan ahead with confidence")
+            self.section_title("THE 14-DAY OUTLOOK", "Plan ahead with confidence")
         )
         self.daily_grid = GridLayout(cols=1, spacing=dp(4),
                                      size_hint_y=None)
@@ -319,7 +319,7 @@ class WeatherApp(App):
     def create_status(self):
         self.status_card = BoxLayout(size_hint_y=None, height=dp(28),
                                      padding=[dp(5), 0])
-        self.status = self.make_label("●  WEATHER DATA READY", dp(10), MUTED)
+        self.status = self.make_label("●  LIVE WEATHER  /  READY", dp(10), MUTED)
         self.status_card.add_widget(self.status)
 
     def search(self, instance=None):
@@ -354,7 +354,7 @@ class WeatherApp(App):
         self.loading = False
         self.current_data = data
         self.display_weather(data)
-        self.status.text = "●  LIVE WEATHER DATA UPDATED"
+        self.status.text = "●  LIVE CONDITIONS UPDATED"
 
     def on_error(self, message, *args):
         self.loading = False
