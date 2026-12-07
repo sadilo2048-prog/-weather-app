@@ -13,6 +13,9 @@ from kivy.uix.button import Button
 from kivy.uix.textinput import TextInput
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
+from kivy.uix.floatlayout import FloatLayout
+
+from cinematic import CinematicBackdrop
 
 from weather_api import WeatherAPI
 from animations import WeatherAnimation
@@ -31,14 +34,14 @@ Window.clearcolor = (0.025, 0.039, 0.075, 1)
 
 # Premium palette
 BG = (0.012, 0.022, 0.052, 1)
-PANEL = (0.045, 0.071, 0.125, 1)
-PANEL_LIGHT = (0.075, 0.112, 0.180, 1)
-BLUE = (0.29, 0.66, 0.98, 1)
-CYAN = (0.42, 0.82, 0.96, 1)
-WHITE = (0.95, 0.97, 1.0, 1)
-MUTED = (0.57, 0.66, 0.79, 1)
-GOLD = (1.0, 0.79, 0.43, 1)
-GREEN = (0.28, 0.82, 0.67, 1)
+PANEL = (0.035, 0.055, 0.095, 0.78)
+PANEL_LIGHT = (0.075, 0.105, 0.155, 0.72)
+BLUE = (0.34, 0.62, 0.92, 1)
+CYAN = (0.66, 0.79, 0.92, 1)
+WHITE = (0.96, 0.96, 0.93, 1)
+MUTED = (0.62, 0.69, 0.78, 1)
+GOLD = (0.91, 0.72, 0.43, 1)
+GREEN = (0.35, 0.76, 0.65, 1)
 
 
 def weather_text(code):
@@ -80,27 +83,27 @@ class PremiumCard(BoxLayout):
         self._fill = fill
         self._radius = radius
         with self.canvas.before:
+            Color(0.035, 0.055, 0.095, 0.28)
+            self.shadow = RoundedRectangle(pos=(self.x, self.y - dp(3)), size=self.size, radius=[self._radius + dp(2)])
             Color(*self._fill)
-            self.bg = RoundedRectangle(pos=self.pos, size=self.size,
-                                       radius=[self._radius])
-            if accent:
-                Color(*accent)
-                self.accent_line = Line(
-                    rounded_rectangle=(self.x + dp(1), self.y + dp(1),
-                                       self.width - dp(2), self.height - dp(2),
-                                       self._radius), width=0.7)
-            else:
-                self.accent_line = None
+            self.bg = RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius])
+            Color(0.78, 0.86, 0.98, 0.055)
+            self.sheen = RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius])
+            Color(1.0, 0.80, 0.52, 0.28 if accent else 0.13)
+            self.accent_line = Line(rounded_rectangle=(self.x + dp(1), self.y + dp(1), self.width - dp(2), self.height - dp(2), self._radius), width=0.8)
+            Color(0.88, 0.93, 1.0, 0.12)
+            self.top_line = Line(points=[self.x + dp(18), self.top - dp(1), self.right - dp(18), self.top - dp(1)], width=0.7)
         self.bind(pos=self._update_canvas, size=self._update_canvas)
 
     def _update_canvas(self, *args):
         self.bg.pos = self.pos
         self.bg.size = self.size
-        if self.accent_line:
-            self.accent_line.rounded_rectangle = (
-                self.x + dp(1), self.y + dp(1),
-                self.width - dp(2), self.height - dp(2), self._radius
-            )
+        self.shadow.pos = (self.x, self.y - dp(3))
+        self.shadow.size = self.size
+        self.sheen.pos = self.pos
+        self.sheen.size = self.size
+        self.accent_line.rounded_rectangle = (self.x + dp(1), self.y + dp(1), self.width - dp(2), self.height - dp(2), self._radius)
+        self.top_line.points = [self.x + dp(18), self.top - dp(1), self.right - dp(18), self.top - dp(1)]
 
 
 class SoftButton(Button):
@@ -131,10 +134,12 @@ class WeatherApp(App):
         self.loading = False
         self.title = "Weather Pro"
 
-        root = BoxLayout(orientation="vertical", padding=[dp(14), dp(8)],
-                         spacing=dp(8))
+        root = FloatLayout()
+        self.backdrop = CinematicBackdrop(size_hint=(1, 1))
+        root.add_widget(self.backdrop)
 
         self.scroll = ScrollView(do_scroll_x=False, bar_width=dp(2),
+                                 size_hint=(1, 1), do_scroll_y=True,
                                  scroll_type=["bars", "content"])
         self.content = BoxLayout(orientation="vertical", spacing=dp(13),
                                  size_hint_y=None, padding=[0, dp(4), 0, dp(18)])
@@ -178,12 +183,11 @@ class WeatherApp(App):
         return box
 
     def create_header(self):
-        self.header = BoxLayout(size_hint_y=None, height=dp(52),
-                                spacing=dp(8))
+        self.header = BoxLayout(size_hint_y=None, height=dp(68), spacing=dp(8), padding=[dp(5), dp(4)])
         brand = BoxLayout(orientation="vertical", spacing=0)
-        brand.add_widget(self.make_label("[b]WEATHER[/b] [color=#55B8FF]PRO[/color]",
+        brand.add_widget(self.make_label("[b]WEATHER[/b] [color=#E8BD7B]PRO[/color]",
                                          dp(22), WHITE))
-        brand.add_widget(self.make_label("LIVE CONDITIONS  •  PRECISION FORECASTS",
+        brand.add_widget(self.make_label("A MORE BEAUTIFUL WAY TO READ THE SKY",
                                          dp(9), MUTED))
         self.header.add_widget(brand)
         self.header.add_widget(Widget())
@@ -218,32 +222,33 @@ class WeatherApp(App):
 
     def create_hero(self):
         self.weather_card = PremiumCard(
-            size_hint_y=None, height=dp(330), fill=(0.045, 0.082, 0.155, 1),
-            radius=dp(28), padding=[dp(20), dp(16)], spacing=dp(2),
+            size_hint_y=None, height=dp(382), fill=(0.055, 0.082, 0.135, 0.68),
+            radius=dp(32), padding=[dp(22), dp(19)], spacing=dp(5),
             accent=(1.0, 0.79, 0.43, 0.24)
         )
-        self.city_label = self.make_label("Your location", dp(18), WHITE, True,
+        self.weather_card.add_widget(self.make_label("CURRENT CONDITIONS  /  LIVE", dp(9), GOLD, True, halign="center"))
+        self.city_label = self.make_label("Your location", dp(20), WHITE, True,
                                           halign="center")
         self.weather_card.add_widget(self.city_label)
 
-        self.animation = WeatherAnimation(size_hint_y=None, height=dp(112))
+        self.animation = WeatherAnimation(size_hint_y=None, height=dp(128))
         self.weather_card.add_widget(self.animation)
 
-        self.temperature_label = self.make_label("--°", dp(62), WHITE, True,
+        self.temperature_label = self.make_label("--°", dp(72), WHITE, True,
                                                  halign="center")
         self.weather_card.add_widget(self.temperature_label)
         self.description_label = self.make_label("Loading conditions...",
-                                                 dp(17), CYAN, True,
+                                                 dp(18), GOLD, True,
                                                  halign="center")
         self.weather_card.add_widget(self.description_label)
-        self.feels_label = self.make_label("FEELS LIKE  --°", dp(12), MUTED,
+        self.feels_label = self.make_label("FEELS LIKE  --°   •   WEATHER PRO", dp(11), MUTED,
                                            halign="center")
         self.weather_card.add_widget(self.feels_label)
 
         spacer = Widget(size_hint_y=1)
         self.weather_card.add_widget(spacer)
         gps_btn = SoftButton(text="◎  USE MY LOCATION", size_hint_y=None,
-                             height=dp(42), fill=(0.08, 0.38, 0.34, 1),
+                             height=dp(44), fill=(0.42, 0.29, 0.15, 0.96),
                              font_size=dp(12))
         gps_btn.bind(on_press=self.start_gps)
         self.weather_card.add_widget(gps_btn)
@@ -373,7 +378,9 @@ class WeatherApp(App):
         feels = current.get("apparent_temperature", "--")
         self.feels_label.text = f"FEELS LIKE  {feels}°"
 
-        self.animation.set_weather(code, bool(current.get("is_day", 1)))
+        is_day = bool(current.get("is_day", 1))
+        self.animation.set_weather(code, is_day)
+        self.backdrop.set_weather(code, is_day)
 
         self.humidity_label[1].text = (
             f"{current.get('relative_humidity_2m', '--')}%"
