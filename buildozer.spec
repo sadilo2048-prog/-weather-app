@@ -22,9 +22,8 @@ android.archs = arm64-v8a
 android.build_tools_version = 35.0.0
 android.skip_update = True
 
-# Pin python-for-android using its commit after cloning the stable master branch.
+# Follow the stable python-for-android master branch; avoid stale commit pins.
 p4a.branch = master
-p4a.commit = 699e62353398b08aaa18eb6695b6cc49c4628f69
 
 [buildozer]
 
