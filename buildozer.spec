@@ -7,7 +7,7 @@ package.domain = org.weatherpro
 source.dir = .
 source.include_exts = py,kv,png,jpg,jpeg,ttf,otf,json
 
-version = 1.1.0
+version = 1.2.0
 
 requirements = python3,kivy,certifi,plyer
 
